@@ -61,7 +61,7 @@ input[type=range]:focus-visible{outline:2px solid var(--ac);outline-offset:4px;b
 .info dt{color:var(--mu);padding-right:12px}
 .info dd{text-align:right;color:var(--tx);font-variant-numeric:tabular-nums}
 .info .hint{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-size:10.5px;color:var(--mu);line-height:1.4}
-.tip{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:4;font:500 11px var(--mono);color:rgba(238,242,248,.62);letter-spacing:.03em;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.9);transition:opacity .6s;white-space:nowrap}
+.tip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--barh,52px) + 36px);z-index:4;font:500 11px var(--mono);color:rgba(238,242,248,.62);letter-spacing:.03em;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.9);transition:opacity .6s;white-space:nowrap}
 .tip.off{opacity:0}
 
 /* Top-right utility toggles (Audio Mute + Fullscreen) */
@@ -98,7 +98,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
 
 /* Bottom-right subtle credit */
 .credit{position:fixed;right:12px;right:max(12px,env(safe-area-inset-right));bottom:12px;bottom:max(12px,env(safe-area-inset-bottom));font:500 11px var(--mono);color:rgba(238,242,248,.48);letter-spacing:.03em;pointer-events:none;z-index:5;text-shadow:0 1px 6px rgba(0,0,0,.85)}
-@media(max-width:1080px){.credit{bottom:64px;bottom:max(64px,calc(env(safe-area-inset-bottom) + 56px))}}
+@media(max-width:1080px){.credit{bottom:calc(var(--barh,52px) + 20px);bottom:calc(var(--barh,52px) + 20px + env(safe-area-inset-bottom,0px))}}
 
 /* Coarse pointer (touchscreens: phones & tablets) */
 @media(pointer:coarse){
@@ -112,7 +112,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
 
 /* Portrait / narrow mobile screens */
 @media(max-width:680px){
-  .hud{width:285px;width:min(285px,calc(100vw - 112px))}
+  .hud{width:285px;width:min(285px,calc(100vw - 136px))}   /* 12 margin + 2×42 buttons + 8 gap + 12 margin + 20 breathing room */
   .card{padding:9px 12px}
   .card h1{font-size:14.5px}
   .card p{display:none}
@@ -120,12 +120,26 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
   #phase{font-size:11.5px}
   .bar{padding:7px 10px}
   .row{flex-wrap:wrap}
-  .scrub{order:3;flex-basis:100%;height:28px}
-  #clock{margin-left:auto;font-size:11px;min-width:76px}
-  .credit{bottom:102px;bottom:max(102px,calc(env(safe-area-inset-bottom) + 92px));font-size:10px}
-  .tip{bottom:112px;bottom:max(112px,calc(env(safe-area-inset-bottom) + 102px));font-size:10px}
+  #play{order:1}
+  .scrub{order:2;flex:1 1 calc(100% - 64px);min-width:0;height:28px}
+  #clock{order:3;font-size:11px;min-width:0;text-align:left}
+  .speed{order:4;margin-left:auto}
+  .speed button{padding:7px 7px}
+  .credit{font-size:10px}
+  .tip{font-size:10px}
   .info dl{font-size:10.5px}
   .info .hint{display:none}
+}
+
+/* Very narrow phones (<= 360px): tighten the card so its three buttons never run under the top-right controls */
+@media(max-width:360px){
+  .card{padding:8px 10px}
+  .arrow{width:28px;height:28px;font-size:16px}
+  .navbtns>*+*{margin-left:4px}
+  .dots button{width:12px}
+  .dots button.on{width:20px}
+  .dots button+button{margin-left:4px}
+  .eyebrow{font-size:9px}
 }
 
 /* Landscape mobile phones (short viewport height) */
@@ -138,9 +152,11 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
   #phase{font-size:11px}
   .bar{padding:5px 10px;width:640px;width:min(640px,calc(100% - 24px))}
   .row{flex-wrap:nowrap}
-  .scrub{order:0;flex-basis:auto;height:28px}
-  .credit{bottom:54px;bottom:max(54px,calc(env(safe-area-inset-bottom) + 46px));font-size:10px}
-  .tip{bottom:58px}
+  #play,.scrub,#clock,.speed{order:0}
+  .scrub{flex:1 1 auto;height:28px}
+  .speed{margin-left:0}
+  #clock{min-width:84px;text-align:right}
+  .credit{font-size:10px}
   .info .hint{display:none}
 }
 
@@ -357,7 +373,12 @@ function resize() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   if (!userZoom) cam.td = aspectZoom(camBase);
+  measureBar();
 }
+function measureBar() {   // credit + hint sit just above the bar's real height, whatever it wraps to
+  const b = document.querySelector(".bar"); if (b) document.documentElement.style.setProperty("--barh", b.offsetHeight + "px");
+}
+if (window.ResizeObserver) new ResizeObserver(measureBar).observe(document.querySelector(".bar"));
 let resizeT = 0;
 const onResize = () => { resize(); clearTimeout(resizeT); resizeT = setTimeout(resize, 250); };   // 2nd pass: iOS reports the final size late after rotation / URL-bar changes
 addEventListener("resize", onResize);
